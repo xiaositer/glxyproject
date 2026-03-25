@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.glxyforum.mapper.MemoMapper">
+
+    <insert id="addMemo" parameterType="com.glxyforum.pojo.entity.Memo">
+        INSERT INTO memo (
+            memo_id,
+            content,
+            user_id,
+            create_time,
+            update_time,
+            status
+        ) VALUES (
+                     #{memoId},
+                     #{content},
+                     #{userId},
+                     #{createTime},
+                     #{updateTime},
+                     #{status}
+                 )
+    </insert>
+
+    <update id="updateMemo" parameterType="com.glxyforum.pojo.dto.MemoUpdateDTO">
+        UPDATE memo
+        <set>
+            <if test="content != null and content != ''">
+                content = #{content},
+            </if>
+            <if test="isFinished != null">
+                is_finished = #{isFinished},
+            </if>
+            update_time = NOW()
+        </set>
+        WHERE memo_id = #{memoId}
+    </update>
+
+</mapper>
+

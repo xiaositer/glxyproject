@@ -1,0 +1,149 @@
+create table collection
+(
+    collect_id  int auto_increment comment '收藏记录唯一ID'
+        primary key,
+    user_id     int                                not null comment '收藏者ID（逻辑外键：关联user.user_id）',
+    post_id     int                                not null comment '被收藏帖子ID（逻辑外键：关联post.post_id）',
+    create_time datetime default CURRENT_TIMESTAMP not null comment '收藏时间',
+    folder_id   int                                null comment '所属收藏夹id'
+)
+    comment '帖子收藏表' charset = utf8mb4;
+
+create table comment
+(
+    comment_id       int auto_increment comment '评论唯一ID'
+        primary key,
+    post_id          int                                not null comment '关联帖子ID（逻辑外键：关联post.post_id）',
+    user_id          int                                not null comment '评论者ID（逻辑外键：关联user.user_id）',
+    content          varchar(500)                       not null comment '评论内容',
+    create_time      datetime default CURRENT_TIMESTAMP not null comment '评论时间',
+    status           tinyint  default 1                 not null comment '评论状态：1正常 0删除',
+    parent_id        int      default 0                 null comment '评论是否为回复评论（不是则为0）',
+    reply_to_user_id int      default 0                 null comment '被回复的用户ID（用于前端显示“@xxx”），非回复评论则为0'
+)
+    comment '帖子评论表' charset = utf8mb4;
+
+create table follow
+(
+    follow_id      int auto_increment comment '关注关系唯一ID'
+        primary key,
+    user_id        int                                not null comment '关注者ID（逻辑外键：关联user.user_id）',
+    follow_user_id int                                not null comment '被关注者ID（逻辑外键：关联user.user_id）',
+    create_time    datetime default CURRENT_TIMESTAMP not null comment '关注时间'
+)
+    comment '用户单向关注表' charset = utf8mb4;
+
+create table memo
+(
+    memo_id     int auto_increment comment '备忘录ID'
+        primary key,
+    content     text                                 not null comment '内容',
+    create_time datetime   default CURRENT_TIMESTAMP null comment '创建时间',
+    update_time datetime   default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP comment '更新时间',
+    user_id     int                                  not null comment '所属用户ID（关联用户表）',
+    status      tinyint(1) default 1                 null comment '状态：1-正常，0-删除',
+    is_finished int        default 0                 null comment '是否已完成（0-未完成，1-完成）'
+)
+    comment '备忘录表' charset = utf8mb4;
+
+create table post
+(
+    post_id       int auto_increment comment '帖子唯一ID'
+        primary key,
+    user_id       int                                not null comment '发布者ID（逻辑外键：关联user.user_id）',
+    section_id    int                                not null comment '发布板块ID（逻辑外键：关联post_section.section_id）',
+    title         varchar(100)                       not null comment '帖子标题',
+    content       text                               not null comment '帖子内容',
+    post_status   tinyint  default 0                 not null comment '帖子状态：0-草稿 1-公开展示 2-仅自己可见',
+    create_time   datetime default CURRENT_TIMESTAMP not null comment '帖子创建/存草稿时间',
+    update_time   datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '帖子编辑/更新时间',
+    delete_status tinyint  default 0                 not null comment '删除状态：0-未删除 1-已删除',
+    like_count    int      default 0                 not null comment '点赞数',
+    comment_count int      default 0                 not null comment '评论数',
+    collect_count int      default 0                 not null comment '收藏数',
+    tags          text                               null comment '标签数组'
+)
+    comment '帖子表' charset = utf8mb4;
+
+create table post_like
+(
+    like_id     int auto_increment comment '点赞记录唯一ID'
+        primary key,
+    user_id     int                                not null comment '点赞者ID（逻辑外键：关联user.user_id）',
+    post_id     int                                not null comment '被点赞帖子ID（逻辑外键：关联post.post_id）',
+    create_time datetime default CURRENT_TIMESTAMP not null comment '点赞时间'
+)
+    comment '帖子点赞表' charset = utf8mb4;
+
+create table post_section
+(
+    section_id   int auto_increment comment '板块唯一ID'
+        primary key,
+    section_name varchar(50)                        not null comment '板块名称',
+    status       tinyint  default 1                 not null comment '板块状态：1启用 0禁用',
+    create_time  datetime default CURRENT_TIMESTAMP not null comment '板块创建时间'
+)
+    comment '帖子板块表' charset = utf8mb4;
+
+create table post_tag
+(
+    tag_id      int auto_increment comment '标签唯一ID'
+        primary key,
+    tag_name    varchar(30)                        not null comment '标签名称',
+    create_time datetime default CURRENT_TIMESTAMP not null comment '标签创建时间'
+)
+    comment '帖子通用标签表' charset = utf8mb4;
+
+create table post_tag_relation
+(
+    relation_id int auto_increment comment '标签关联唯一ID'
+        primary key,
+    post_id     int not null comment '关联帖子ID（逻辑外键：关联post.post_id）',
+    tag_id      int not null comment '关联标签ID（逻辑外键：关联post_tag.tag_id）'
+)
+    comment '帖子-标签多对多关联表' charset = utf8mb4;
+
+create table report
+(
+    report_id      int auto_increment comment '举报记录唯一ID'
+        primary key,
+    reporter_id    int                                not null comment '举报者ID（逻辑外键：关联user.user_id）',
+    report_type    tinyint                            not null comment '举报对象类型：1-用户 2-帖子 3-评论',
+    target_user_id int                                not null comment '被举报对象所属用户ID（逻辑外键：关联user.user_id）',
+    target_id      int                                not null comment '被举报对象ID：1-用户=user_id 2-帖子=post_id 3-评论=comment_id',
+    report_reason  varchar(200)                       not null comment '举报原因/详细描述',
+    handle_status  tinyint  default 0                 not null comment '处理状态：0-未处理 1-已处理 2-驳回',
+    handle_note    varchar(200)                       null comment '管理员处理备注',
+    create_time    datetime default CURRENT_TIMESTAMP not null comment '举报提交时间',
+    handle_time    datetime                           null comment '举报处理完成时间'
+)
+    comment '举报记录表（支持用户/帖子/评论）' charset = utf8mb4;
+
+create table user
+(
+    user_id     int auto_increment comment '用户唯一ID'
+        primary key,
+    username    varchar(50)                        not null comment '用户名',
+    password    varchar(255)                       not null comment '加密密码',
+    email       varchar(100)                       not null comment '注册邮箱',
+    avatar_url  varchar(255)                       null comment '用户头像地址',
+    signature   varchar(200)                       null comment '个人个性签名',
+    create_time datetime default CURRENT_TIMESTAMP not null comment '用户注册时间',
+    update_time datetime default CURRENT_TIMESTAMP not null on update CURRENT_TIMESTAMP comment '信息更新时间',
+    status      tinyint  default 1                 not null comment '账号状态：1正常 0禁用'
+)
+    comment '用户核心表' charset = utf8mb4;
+
+create table user_folder
+(
+    folder_id   bigint auto_increment comment '收藏夹ID'
+        primary key,
+    user_id     bigint                             not null comment '所属用户ID（关联sys_user.id）',
+    folder_name varchar(50)                        not null comment '收藏夹名称（必填，如「技术文章」）',
+    create_time datetime default CURRENT_TIMESTAMP null comment '创建时间',
+    update_time datetime default CURRENT_TIMESTAMP null on update CURRENT_TIMESTAMP comment '修改时间',
+    is_deleted  tinyint  default 0                 null comment '软删除：0=未删，1=已删',
+    avatar_url  varchar(255)                       null comment '收藏夹封面图片'
+)
+    comment '用户收藏夹表（分类）' charset = utf8mb4;
+

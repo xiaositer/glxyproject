@@ -1,0 +1,50 @@
+# Java
+*.class
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# IDE
+.idea/
+*.iws
+*.iml
+*.ipr
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Virtual environments
+ai-service/venv/
+ai-service/__pycache__/
+ai-service/*.pyc
+
+# AI service files
+ai-service/
+
+# Temporary files
+*.tmp
+*.temp
+
+# Build files
+build/
+out/
+
+# Database
+*.db
+*.sqlite
+
+# Application properties
+application-dev.properties
+application-prod.properties

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.glxyforum.mapper.TagMapper">
+
+    <select id="getPostsByTag" parameterType="com.glxyforum.pojo.dto.PostQueryDTO" resultType="com.glxyforum.pojo.vo.PostVO">
+        SELECT DISTINCT
+            p.post_id AS postId,
+            p.title AS title,
+            p.content AS content,
+            p.user_id AS userId,
+            u.username AS username,
+            u.avatar_url AS avatarUrl,
+            p.like_count AS likeCount,
+            p.comment_count AS commentCount,
+            p.collect_count AS collectCount,
+            -- 直接取post表中已有的tags字段，无需拼接
+            p.tags AS tags,
+            p.create_time AS createTime
+        FROM post p
+                 INNER JOIN post_tag_relation ptr ON p.post_id = ptr.post_id
+                 INNER JOIN user u ON p.user_id = u.user_id
+        WHERE
+            ptr.tag_id = #{tagId}
+          AND p.delete_status = 0
+          AND p.post_status = 1
+        ORDER BY p.create_time DESC
+    </select>
+
+</mapper>
+

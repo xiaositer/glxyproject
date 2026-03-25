@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.glxyforum.mapper.PostMapper">
+
+    <!-- 插入帖子 -->
+    <insert id="addPost" parameterType="com.glxyforum.pojo.entity.Post" useGeneratedKeys="true" keyProperty="postId" keyColumn="post_id">
+        INSERT INTO post (
+            user_id,
+            section_id,
+            title,
+            content,
+            post_status,
+            delete_status,
+            create_time,
+            update_time,
+            tags
+        ) VALUES (
+                     #{userId},
+                     #{sectionId},
+                     #{title},
+                     #{content},
+                     #{postStatus},
+                     #{deleteStatus},
+                     NOW(),
+                     NOW(),
+                     #{tags}
+                 )
+    </insert>
+
+    <!-- 插入评论 -->
+    <insert id="addComment" parameterType="com.glxyforum.pojo.entity.Comment" useGeneratedKeys="true" keyProperty="commentId" keyColumn="comment_id">
+        INSERT INTO comment (
+            post_id,
+            user_id,
+            content,
+            create_time,
+            status,
+            parent_id,
+            reply_to_user_id
+        ) VALUES (
+                     #{postId},
+                     #{userId},
+                     #{content},
+                     NOW(),
+                     1,
+                     #{parentId},
+                     #{replyToUserId}
+                 )
+    </insert>
+
+    <!-- 更新帖子评论数 -->
+    <update id="updateCommentCount" parameterType="java.lang.Integer">
+        UPDATE post SET comment_count = comment_count + 1 WHERE post_id = #{postId}
+    </update>
+
+    <select id="getPosts" parameterType="com.glxyforum.pojo.dto.PostQueryDTO">
+        SELECT
+            p.post_id as postId,
+            p.title,
+            p.content,
+            p.user_id as userId,
+            u.username,
+            u.avatar_url as avatarUrl,
+            p.like_count as likeCount,
+            p.comment_count as commentCount,
+            p.collect_count as collectCount,
+            p.create_time as createTime,
+            p.tags as tags
+        FROM
+            post p
+        LEFT JOIN
+            user u ON p.user_id = u.user_id
+        WHERE
+            p.post_status = 1
+            AND p.delete_status = 0
+            <if test="sectionId != null">
+                AND p.section_id = #{sectionId}
+            </if>
+            <if test="search != null and search != ''">
+                AND p.title LIKE CONCAT('%', #{search}, '%')
+            </if>
+        ORDER BY
+            <choose>
+                <when test="sort == 'hot'">
+                    (p.like_count + p.collect_count + p.comment_count) DESC
+                </when>
+                <otherwise>
+                    p.create_time DESC
+                </otherwise>
+            </choose>
+    </select>
+
+    <insert id="batchInsertPostTagRelation" parameterType="list">
+        INSERT INTO post_tag_relation (post_id, tag_id)
+        VALUES
+        <foreach collection="relationList" item="relation" separator=",">
+            (#{relation.postId}, #{relation.tagId})
+        </foreach>
+    </insert>
+
+    <select id="getHotPosts" parameterType="com.glxyforum.pojo.dto.PostQueryDTO">
+        SELECT
+            p.post_id as postId,
+            p.title,
+            p.content,
+            p.user_id as userId,
+            u.username,
+            u.avatar_url as avatarUrl,
+            p.like_count as likeCount,
+            p.comment_count as commentCount,
+            p.collect_count as collectCount,
+            p.create_time as createTime,
+            p.tags as tags
+        FROM
+            post p
+        LEFT JOIN
+            user u ON p.user_id = u.user_id
+        WHERE
+            p.post_status = 1
+            AND p.delete_status = 0
+            <if test="sectionId != null">
+                AND p.section_id = #{sectionId}
+            </if>
+            <if test="search != null and search != ''">
+                AND p.title LIKE CONCAT('%', #{search}, '%')
+            </if>
+        ORDER BY
+            (p.like_count + p.collect_count + p.comment_count) DESC
+    </select>
+
+    <!-- 检查用户是否已点赞该帖子 -->
+    <select id="checkUserLike" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM post_like WHERE user_id = #{userId} AND post_id = #{postId}
+    </select>
+
+    <!-- 添加点赞记录 -->
+    <insert id="addLikeRecord">
+        INSERT INTO post_like (user_id, post_id, create_time) VALUES (#{userId}, #{postId}, NOW())
+    </insert>
+
+    <!-- 删除点赞记录 -->
+    <delete id="deleteLikeRecord">
+        DELETE FROM post_like WHERE user_id = #{userId} AND post_id = #{postId}
+    </delete>
+
+    <!-- 更新帖子点赞数（增加） -->
+    <update id="updateLikeCountIncrement">
+        UPDATE post SET like_count = like_count + 1 WHERE post_id = #{postId}
+    </update>
+
+    <!-- 更新帖子点赞数（减少） -->
+    <update id="updateLikeCountDecrement">
+        UPDATE post SET like_count = like_count - 1 WHERE post_id = #{postId}
+    </update>
+
+    <!-- 检查用户是否已收藏该帖子 -->
+    <select id="checkUserCollect" resultType="java.lang.Integer">
+        SELECT COUNT(*) FROM collection WHERE user_id = #{userId} AND post_id = #{postId}
+    </select>
+
+    <!-- 添加收藏记录 -->
+    <insert id="addCollectRecord">
+        INSERT INTO collection (user_id, post_id, folder_id, create_time) VALUES (#{userId}, #{postId}, #{folderId}, NOW())
+    </insert>
+
+    <!-- 删除收藏记录 -->
+    <delete id="deleteCollectRecord">
+        DELETE FROM collection WHERE user_id = #{userId} AND post_id = #{postId}
+    </delete>
+
+    <!-- 更新帖子收藏数（增加） -->
+    <update id="updateCollectCountIncrement">
+        UPDATE post SET collect_count = collect_count + 1 WHERE post_id = #{postId}
+    </update>
+
+    <!-- 更新帖子收藏数（减少） -->
+    <update id="updateCollectCountDecrement">
+        UPDATE post SET collect_count = collect_count - 1 WHERE post_id = #{postId}
+    </update>
+
+    <!-- 修改帖子 -->
+    <update id="updatePost" parameterType="com.glxyforum.pojo.entity.Post">
+        UPDATE post SET
+            section_id = #{sectionId},
+            title = #{title},
+            content = #{content},
+            post_status = #{postStatus},
+            update_time = NOW(),
+            tags = #{tags}
+        WHERE post_id = #{postId} AND user_id = #{userId}
+    </update>
+
+    <!-- 删除帖子的标签关联 -->
+    <delete id="deletePostTagRelation">
+        DELETE FROM post_tag_relation WHERE post_id = #{postId}
+    </delete>
+
+</mapper>
